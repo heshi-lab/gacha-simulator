@@ -15,23 +15,23 @@
   button{font-family:inherit;cursor:pointer;border:0;color:inherit}
   input,select{font-family:inherit}
 
-  #bg{position:fixed;inset:0;z-index:0;overflow:hidden;background-size:cover;background-position:center;background-color:#151110;
+  #bg{position:fixed;inset:0;z-index:0;overflow:hidden;background-color:#151110;
     background-image:radial-gradient(ellipse 90% 70% at 50% 0%,rgba(120,86,52,.38),transparent 65%),
       radial-gradient(ellipse 70% 60% at 50% 100%,rgba(70,52,80,.35),transparent 70%),
       linear-gradient(160deg,#241a14 0%,#1a1418 45%,#111419 100%);transition:background-image .5s}
   /* 大背景层：跟随当前立绘，虚化+压暗，保证上层 UI 可读 */
   #bg::before{content:'';position:absolute;inset:-6%;background-image:var(--stagebg,none);
     background-size:cover;background-position:center 20%;background-repeat:no-repeat;
-    filter:blur(8px) saturate(.95) brightness(.78);transform:scale(1.04);
-    opacity:0;transition:opacity 1.2s ease}
+    filter:blur(16px) saturate(.95) brightness(.80);transform:scale(1.04);
+    opacity:0;transition:opacity .6s ease}
   #bg.has-img::before{opacity:1}
-  #bg::after{content:'';position:absolute;inset:0;
+  #bg::after{content:'';position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(180deg,
-      rgba(10,8,6,.72) 0%,
-      rgba(10,8,6,.48) 22%,
-      rgba(10,8,6,.42) 50%,
-      rgba(10,8,6,.55) 72%,
-      rgba(8,6,5,.92) 100%)}
+      rgba(8,6,4,.72) 0%,
+      rgba(8,6,4,.54) 18%,
+      rgba(8,6,4,.42) 45%,
+      rgba(6,5,8,.52) 70%,
+      rgba(4,3,2,.87) 100%)}
   .topline{position:fixed;top:0;left:0;right:0;height:2px;z-index:5;
     background:linear-gradient(90deg,transparent,rgba(232,192,121,.55) 20%,rgba(232,192,121,.85) 50%,rgba(232,192,121,.55) 80%,transparent)}
 
@@ -50,7 +50,7 @@
 
   .title-zone{text-align:center;padding-top:10px;flex-shrink:0;position:relative}
   .title-zone::before{content:'';position:absolute;left:50%;top:0;transform:translateX(-50%);
-    width:min(620px,90vw);height:100%;background:linear-gradient(180deg,rgba(8,6,5,.7),rgba(8,6,5,.5));
+    width:min(620px,90vw);height:100%;background:linear-gradient(180deg,rgba(8,6,5,.84),rgba(8,6,5,.6));
     border-radius:0 0 8px 8px;z-index:-1;pointer-events:none}
   .title-ornament{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:7px}
   .title-ornament::before,.title-ornament::after{content:'';width:50px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-deep))}
@@ -71,8 +71,15 @@
     border:1px solid rgba(232,192,121,.3);border-radius:6px;
     background:linear-gradient(150deg,rgba(46,36,24,.9),rgba(22,18,14,.94));
     backdrop-filter:blur(10px);cursor:pointer;transform-origin:center center;
-    transition:transform .9s cubic-bezier(.22,.75,.2,1),opacity .7s,filter .7s,box-shadow .6s,border-color .5s;
-    box-shadow:0 8px 24px rgba(0,0,0,.5);padding:6px;text-align:center;white-space:nowrap}
+    transition:transform .6s cubic-bezier(.22,.75,.2,1),opacity .5s,filter .5s,box-shadow .5s,border-color .4s;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);padding:6px;text-align:center;white-space:nowrap;overflow:hidden;isolation:isolate}
+  /* 门内缩略图：铺满门面并压暗，禁止原图尺寸撑破布局 */
+  .door img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;
+    opacity:.40;filter:brightness(.78) saturate(.85);z-index:0;pointer-events:none}
+  .door .door-label{position:relative;z-index:1;display:block;width:100%;font-size:12px;letter-spacing:2px;
+    color:var(--gold-soft);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    text-shadow:0 1px 5px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.9)}
+  .door.active .door-label{font-size:14px;color:#fff4de;text-shadow:0 0 16px rgba(232,192,121,.75),0 1px 6px #000}
   .door .door-name{font-size:12px;letter-spacing:2px;color:var(--gold-soft);line-height:1.5;max-width:100%;overflow:hidden}
   .door .door-up{font-size:9px;color:var(--dim);letter-spacing:1px;margin-top:3px}
   .door.active{border-color:var(--gold);box-shadow:0 0 26px rgba(232,192,121,.35),0 10px 30px rgba(0,0,0,.6);z-index:5;
@@ -233,8 +240,8 @@
     <button class="pool-arrow" onclick="prevPool()">‹</button>
     <div class="carousel" id="carousel"></div>
     <button class="pool-arrow" onclick="nextPool()">›</button>
-    <button class="pool-add" onclick="addPool()" title="新建卡池">＋</button>
-    <button class="pool-del" onclick="delPoolNow()" title="删除当前卡池">−</button>
+    <button class="pool-add" onclick="quickAddListed()" title="新增并上架条目">＋</button>
+    <button class="pool-del" onclick="quickUnlist()" title="下架当前条目（不删除）">−</button>
   </div>
 
   <div class="portrait-zone">
@@ -306,6 +313,7 @@
           <tbody id="poolBody"></tbody>
         </table>
         <button class="full-btn" onclick="addChar()">＋ 添加条目</button>
+        <button class="full-btn" onclick="restoreGenshin()" style="margin-top:8px;border-color:var(--gold-deep)">恢复原神三素材（上架）</button>
         <div class="hint"><b>所有卡池都在旋转门里</b>，点门切换。<b>立绘</b>=展示图，<b>媒体</b>=播放视频。<br>卡池名可直接改（重名自动加序号），刷新后生效。<br>「归属」选<b>合集1</b>=上架（条目留在原卡池，只标记上架）；留空=不上架。<br>全部下架后旋转门显示「当前没有配置」。</div>
         <div class="divider"></div>
         <div class="row-btn">
@@ -315,10 +323,7 @@
         <input type="file" id="importFile" accept=".json" onchange="importConfig(event)">
       </div>
       <div id="mediaPane" style="display:none">
-        <div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-          <input type="checkbox" id="customBg" onchange="toggleCustomBg()" style="width:auto" checked>
-          开启自定义背景（关闭则背景跟随当前立绘）</label></div>
-        <div class="field"><label>全屏背景图</label>
+        <div class="field"><label>全屏背景图（无立绘时显示）</label>
           <div class="pick-row"><input type="text" id="bgImage" value="" placeholder="未设置" readonly>
             <button class="pick-btn" onclick="document.getElementById('bgFile').click()">选择</button>
             <button class="pick-btn" onclick="clearBg()">清除</button></div>
@@ -327,7 +332,7 @@
         <div class="field"><label>声音</label><select id="soundMode"><option value="mute">静音（推荐）</option><option value="on">播放声音</option></select></div>
         <div class="field"><label>图片停留秒数</label><input type="number" id="imgDuration" value="3" min="1" max="30"></div>
         <div class="field"><label>立绘最大高度（vh，默认 52）</label><input type="number" id="artMaxH" value="52" min="20" max="90"></div>
-        <div class="hint">通过"选择"插的图<b>刷新后需重选</b>；想永久保留就填文件名放媒体文件夹。<br><b>图片视频不传 GitHub</b>——版权原因。</div>
+        <div class="hint">通过"选择"插的图<b>刷新后需重选</b>；想永久保留就填文件名放媒体文件夹。<br>大背景默认<b>跟随当前立绘</b>（自动虚化压暗）；这里选的图只在没有立绘时当底图。<br><b>图片视频不传 GitHub</b>——版权原因。</div>
       </div>
     </div>
     <div id="statsPane" style="display:none">
@@ -347,7 +352,7 @@ const DEFAULT_POOL=[
   {name:'示例3星',star:3,up:false,weight:1, art:'',media:''}
 ];
 let cfg={pools:[{name:'默认卡池',items:JSON.parse(JSON.stringify(DEFAULT_POOL))}],current:0,
-  videoDir:'视频',soundMode:'mute',imgDuration:3,bgImage:'',artMaxH:52,customBg:false,maxPools:12};
+  videoDir:'视频',soundMode:'mute',imgDuration:3,bgImage:'',artMaxH:52,maxPools:12};
 let total=0,logs=[];
 let artObjectUrl=null,bgObjectUrl=null;
 const KEY='gacha_cfg_v1';
@@ -367,7 +372,7 @@ function loadCfg(){
         cfg.pools.unshift({name:'默认',warehouse:true,items:[]});cfg.current=0;
       }
       cfg.videoDir=o.videoDir||'视频';cfg.soundMode=o.soundMode||'mute';
-      cfg.imgDuration=o.imgDuration||3;cfg.bgImage=o.bgImage||'';cfg.customBg=!!o.customBg;
+      cfg.imgDuration=o.imgDuration||3;cfg.bgImage=o.bgImage||'';
       cfg.artMaxH=o.artMaxH||52;cfg.maxPools=o.maxPools||12;}
   }catch(e){}
 }
@@ -377,36 +382,30 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 function esc(s){return String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function itemPath(f){return cfg.videoDir.replace(/\/$/,'')+'/'+(f||'').trim();}
 
-// 背景（默认跟随当前立绘；开关开启后用自定义图）
+// 背景
 function onBgFile(e){const f=e.target.files[0];if(!f)return;
   if(bgObjectUrl)URL.revokeObjectURL(bgObjectUrl);bgObjectUrl=URL.createObjectURL(f);
-  cfg.customBg=true;saveCfg();
-  setStageBgUrl(bgObjectUrl);syncBgSwitch();
-  document.getElementById('bgImage').value='（当前会话）';toast('自定义背景已应用');e.target.value='';}
+  setStageBgUrl(bgObjectUrl);
+  document.getElementById('bgImage').value='（当前会话）';toast('背景已应用');e.target.value='';}
 function clearBg(){if(bgObjectUrl){URL.revokeObjectURL(bgObjectUrl);bgObjectUrl=null;}
-  cfg.bgImage='';cfg.customBg=false;saveCfg();syncBgSwitch();
-  document.getElementById('bgImage').value='';stageFallback();toast('已清除，恢复跟随立绘');}
+  cfg.bgImage='';document.getElementById('bgImage').value='';
+  saveCfg();stageFallback();toast('已清除');}
+// 大背景：跟随当前立绘变化；无立绘时回退到设置里的背景图 / 默认暗底
 let stageArt='';
 function stageFallback(){
   const bg=document.getElementById('bg');
-  // 自定义背景开启时才用自定义图
-  if(cfg.customBg){
-    if(bgObjectUrl){bg.style.setProperty('--stagebg',`url("${bgObjectUrl}")`);bg.classList.add('has-img');return;}
-    if(cfg.bgImage&&cfg.bgImage.trim()){
-      bg.style.setProperty('--stagebg',`url("${itemPath(cfg.bgImage)}")`);bg.classList.add('has-img');return;}
-  }
-  // 否则跟随当前立绘
-  if(stageArt){bg.style.setProperty('--stagebg',`url("${stageArt}")`);bg.classList.add('has-img');return;}
+  if(bgObjectUrl){bg.style.setProperty('--stagebg',`url("${bgObjectUrl}")`);bg.classList.add('has-img');return;}
+  if(cfg.bgImage&&cfg.bgImage.trim()){
+    bg.style.setProperty('--stagebg',`url("${itemPath(cfg.bgImage)}")`);bg.classList.add('has-img');return;}
   bg.classList.remove('has-img');bg.style.removeProperty('--stagebg');
 }
 function setStageBg(name){
-  if(cfg.customBg){stageFallback();return;} // 自定义模式不跟随
   if(!name||!String(name).trim()){stageArt='';stageFallback();return;}
   const url=itemPath(name);
   if(stageArt===url)return;
   stageArt=url;
   const bg=document.getElementById('bg'),probe=new Image();
-  probe.onload=function(){if(stageArt!==url||cfg.customBg)return;
+  probe.onload=function(){if(stageArt!==url)return;
     bg.style.setProperty('--stagebg',`url("${url}")`);bg.classList.add('has-img');};
   probe.onerror=function(){if(stageArt!==url)return;stageArt='';stageFallback();};
   probe.src=url;
@@ -417,9 +416,6 @@ function setStageBgUrl(u){
   stageArt=u;bg.style.setProperty('--stagebg',`url("${u}")`);bg.classList.add('has-img');
 }
 function applyBg(){stageFallback();}
-function syncBgSwitch(){const el=document.getElementById('customBg');if(el)el.checked=!!cfg.customBg;}
-function toggleCustomBg(){cfg.customBg=!cfg.customBg;saveCfg();stageFallback();
-  toast(cfg.customBg?'已开启自定义背景':'已关闭，背景跟随立绘');}
 function applyArtSize(){document.documentElement.style.setProperty('--art-max-h',(cfg.artMaxH||52)+'vh');}
 
 // 立绘
@@ -428,14 +424,17 @@ function onArtFile(e){const f=e.target.files[0];if(!f)return;
   if(artObjectUrl)URL.revokeObjectURL(artObjectUrl);artObjectUrl=URL.createObjectURL(f);
   const img=document.getElementById('portrait');img.src=artObjectUrl;img.style.display='block';
   document.getElementById('artEmpty').style.display='none';document.getElementById('artBtns').style.display='';
+  setStageBgUrl(artObjectUrl);
   toast('立绘已插入（刷新需重新选）');e.target.value='';}
 function showArtFromFile(name){
   if(!name||!name.trim()){showArtEmpty();return;}
+  setStageBg(name);
   const img=document.getElementById('portrait');img.src=itemPath(name);
   img.onerror=()=>showArtEmpty();
   img.onload=()=>{img.style.display='block';document.getElementById('artEmpty').style.display='none';
     document.getElementById('artBtns').style.display='';};}
 function showArtEmpty(){
+  stageArt='';stageFallback();
   document.getElementById('portrait').style.display='none';
   document.getElementById('artEmpty').style.display='flex';
   document.getElementById('artBtns').style.display='none';}
@@ -443,7 +442,7 @@ function removeArt(){
   if(artObjectUrl){URL.revokeObjectURL(artObjectUrl);artObjectUrl=null;}
   const img=document.getElementById('portrait');img.src='';img.onload=null;img.onerror=null;showArtEmpty();
   const cur=curItems()[0];if(cur&&cur.art){cur.art='';saveCfg();}
-  toast('立绘已取下');}
+  stageFallback();toast('立绘已取下');}
 
 // 卡池旋转门（只有含特殊五星的卡池进旋转门）
 function isWarehouse(p){return p.warehouse===true;}
@@ -527,14 +526,14 @@ function renderCarousel(){
 function focusItem(i){const n=activeItems().length;if(!n)return;focusIdx=(i+n)%n;renderCarousel();}
 function renderFocus(){
   const list=activeItems(),x=list[focusIdx];
-  const nameEl=document.getElementById('upName'),img=document.getElementById('portrait'),emp=document.getElementById('previewEmpty');
+  const nameEl=document.getElementById('upName'),img=document.getElementById('portrait'),emp=document.getElementById('artEmpty');
   const title=document.getElementById('upName');
   if(x){
     if(nameEl)nameEl.textContent=x.it.name;
     if(x.it.art){img.src=itemPath(x.it.art);img.style.display='block';if(emp)emp.style.display='none';setStageBg(x.it.art);}
-    else{img.style.display='none';if(emp)emp.style.display='block';stageArt='';stageFallback();}
+    else{img.style.display='none';if(emp)emp.style.display='flex';stageArt='';stageFallback();}
   }else{
-    if(nameEl)nameEl.textContent='—';img.style.display='none';if(emp)emp.style.display='block';
+    if(nameEl)nameEl.textContent='—';img.style.display='none';if(emp)emp.style.display='flex';
   }
 }
 function onClickDoor(pos){focusItem(pos);}
@@ -579,7 +578,7 @@ function showCardThenNext(item){
     img.onerror=()=>{img.style.display='none';ph.style.display='flex';};}
   else{img.style.display='none';ph.style.display='flex';}
   document.getElementById('revealName').textContent=item.name;
-  if(item.art)showArtFromFile(item.art);
+  if(item.art){stageArt='';setStageBg(item.art);showArtFromFile(item.art);}
   qTimer=setTimeout(nextAfterMedia,1800);
 }
 function resolveMedia(item){
@@ -694,6 +693,43 @@ function addChar(){
   def.items.push({name:nm,art:'',media:'',weight:w,listed:false});
   saveCfg();renderAll();toast('已添加「'+nm+'」到仓库，用「归属」列移入卡池');
 }
+// 恢复原神三素材：纳西妲/钟离/阿蕾奇诺，全部上架（已存在则只补上架标记）
+function restoreGenshin(){
+  const names=['纳西妲','钟离','阿蕾奇诺'];
+  let wh=cfg.pools.find(p=>p.warehouse===true);
+  if(!wh){wh={name:'默认',warehouse:true,items:[]};cfg.pools.unshift(wh);}
+  let added=0;
+  names.forEach(n=>{
+    let it=allItemsFlat().find(x=>x.name===n);
+    if(!it){it={name:n,art:n+'.jpg',media:n+'.mp4',weight:1,listed:true};wh.items.push(it);added++;}
+    else it.listed=true;
+  });
+  focusIdx=0;saveCfg();renderAll();
+  toast('原神三素材已上架'+(added?'（新增'+added+'条）':''));
+}
+// 界面＋：新增一条已上架（合集1）的条目，其他字段全默认
+function quickAddListed(){
+  const existing=allItemsFlat().map(x=>x.name);
+  let nm='空白1',i=2;
+  while(existing.includes(nm)){nm='空白'+(i++);}
+  const first=allItemsFlat()[0];
+  const w=first?(+first.weight||0):1;
+  let wh=cfg.pools.find(p=>p.warehouse===true);
+  if(!wh){wh={name:'默认',warehouse:true,items:[]};cfg.pools.unshift(wh);}
+  wh.items.push({name:nm,art:'',media:'',weight:w,listed:true});
+  focusIdx=activeItems().length-1;
+  saveCfg();renderAll();
+  toast('已新增并上架「'+nm+'」');
+}
+// 界面−：把当前上架条目恢复默认（下架），不删除
+function quickUnlist(){
+  const list=activeItems();
+  if(!list.length){toast('没有已上架的条目');return;}
+  const x=list[Math.min(focusIdx,list.length-1)];
+  x.it.listed=false;
+  saveCfg();renderAll();
+  toast('「'+x.it.name+'」已恢复默认（未删除）');
+}
 function switchTab(t){
   document.getElementById('tabPool').className=t==='pool'?'active':'';
   document.getElementById('tabMedia').className=t==='media'?'active':'';
@@ -714,12 +750,17 @@ function importConfig(e){const f=e.target.files[0];if(!f)return;const r=new File
     else if(o.pool)cfg.pools=[{name:'默认卡池',items:o.pool}];
     else if(o.items)cfg.pools=[{name:'默认卡池',items:o.items}];
     cfg.videoDir=o.videoDir||'视频';cfg.soundMode=o.soundMode||'mute';cfg.imgDuration=o.imgDuration||3;
-    cfg.bgImage=o.bgImage||'';cfg.customBg=!!o.customBg;cfg.artMaxH=o.artMaxH||52;
+    cfg.bgImage=o.bgImage||'';cfg.artMaxH=o.artMaxH||52;
     cfg.maxPools=o.maxPools||12;
-    saveCfg();syncBgSwitch();applyArtSize();applyBg();renderAll();
+    saveCfg();applyArtSize();applyBg();renderAll();
     document.getElementById('maxPools').value=cfg.maxPools;toast('配置已导入');}
     catch(err){alert('配置文件格式不对');}};r.readAsText(f);e.target.value='';}
-function renderAll(){renderCarousel();renderPool();renderPity();renderStats();}
+function renderAll(){
+  // 删除/下架后同步：focusIdx 夹到有效范围
+  const n=activeItems().length;
+  if(n===0)focusIdx=0; else if(focusIdx>=n||focusIdx<0)focusIdx=0;
+  renderCarousel();renderPool();renderPity();renderStats();
+}
 
 loadCfg();
 ['videoDir','soundMode','imgDuration','artMaxH'].forEach(id=>{
@@ -730,7 +771,7 @@ loadCfg();
 });
 document.getElementById('bgImage').value=cfg.bgImage||'';
 document.getElementById('maxPools').value=cfg.maxPools||12;
-syncBgSwitch();applyArtSize();applyBg();renderAll();
+applyArtSize();applyBg();renderAll();
 const initUp=curItems().find(x=>x.art&&x.art.trim());
 if(initUp)showArtFromFile(initUp.art);else showArtEmpty();
 </script>
